@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::LazyLock;
 
-use crate::launcher::systemd;
+use crate::launcher::fork_process;
 
 use super::LaunchMessage;
 use super::Message;
@@ -27,10 +27,8 @@ pub struct App {
 }
 
 impl App {
-    pub async fn launch(&self) {
-        if let Err(err) = systemd::launch(&self.id, &self.cmds, &self.description).await {
-            tracing::error!("{err}");
-        };
+    pub fn launch(&self) {
+        fork_process::launch(&self.cmds);
     }
 
     pub fn title(&self) -> &str {

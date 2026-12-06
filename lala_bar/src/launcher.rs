@@ -6,7 +6,7 @@ use iced::widget::{column, scrollable, text_input};
 use iced::{Element, Event, Length, Task as Command};
 use iced_runtime::Action;
 use iced_runtime::window::Action as WindowAction;
-mod systemd;
+mod fork_process;
 
 use super::Message;
 
@@ -70,15 +70,10 @@ impl Launcher {
                     .enumerate()
                     .find(|(index, _)| *index == self.scrollpos);
                 if let Some((_, (_, app))) = index {
-                    let app = app.clone();
+                    app.launch();
                     self.should_delete = true;
                     Command::batch(vec![
-                        Command::perform(
-                            async move {
-                                app.launch().await;
-                            },
-                            |_| Message::LaunchFinished,
-                        ),
+                        Command::done(Message::LaunchFinished),
                         iced_runtime::task::effect(Action::Window(WindowAction::Close(id))),
                     ])
                 } else {
@@ -91,15 +86,10 @@ impl Launcher {
                 Command::none()
             }
             LaunchMessage::Launch(index) => {
-                let app = self.apps[index].clone();
+                self.apps[index].launch();
                 self.should_delete = true;
                 Command::batch(vec![
-                    Command::perform(
-                        async move {
-                            app.launch().await;
-                        },
-                        |_| Message::LaunchFinished,
-                    ),
+                    Command::done(Message::LaunchFinished),
                     iced_runtime::task::effect(Action::Window(WindowAction::Close(id))),
                 ])
             }
