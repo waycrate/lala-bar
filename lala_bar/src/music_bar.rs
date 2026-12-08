@@ -17,6 +17,7 @@ use fluent_bundle::FluentArgs;
 use futures::StreamExt;
 use futures::channel::mpsc::{Sender, channel};
 use futures::future::pending;
+use iced::Color;
 use iced::widget::{
     Space, button, checkbox, column, container, image, markdown, row, scrollable, slider, svg,
     text, text_input,
@@ -1334,26 +1335,36 @@ impl LalaMusicBar {
                     }
                 }
                 LaLaInfo::Calendar => {
-                    return container(date_picker(
-                        true,
-                        self.date,
-                        button(text(fl!("pick-date"))),
-                        Message::CancelDate,
-                        Message::SubmitDate,
-                    ))
+                    return container(
+                        date_picker(
+                            true,
+                            self.date,
+                            Space::new(),
+                            Message::CancelDate,
+                            Message::SubmitDate,
+                        )
+                        .style(|_, status| {
+                            date_picker_style::primary_transparent(&iced::Theme::TokyoNight, status)
+                        }),
+                    )
                     .center_y(Length::Fill)
                     .center_x(Length::Fill)
                     .into();
                 }
 
                 LaLaInfo::TimePicker => {
-                    return container(time_picker(
-                        true,
-                        self.time,
-                        button(text(fl!("pick-time"))),
-                        Message::CancelTime,
-                        Message::SubmitTime,
-                    ))
+                    return container(
+                        time_picker(
+                            true,
+                            self.time,
+                            Space::new(),
+                            Message::CancelTime,
+                            Message::SubmitTime,
+                        )
+                        .style(|_, status| {
+                            time_picker_style::primary_transparent(&iced::Theme::TokyoNight, status)
+                        }),
+                    )
                     .center_y(Length::Fill)
                     .center_x(Length::Fill)
                     .into();
@@ -1515,9 +1526,19 @@ impl LalaMusicBar {
     }
 
     pub fn theme(&self, id: iced::window::Id) -> iced::Theme {
-        if self.id_info(id).is_some() {
+        if let Some(info) = self.id_info(id) {
+            if matches!(info, LaLaInfo::Calendar | LaLaInfo::TimePicker) {
+                return iced::Theme::custom(
+                    "transparent",
+                    iced::theme::Palette {
+                        background: Color::TRANSPARENT,
+                        ..Theme::TokyoNight.palette()
+                    },
+                );
+            }
             return Theme::TokyoNight;
         }
+
         let Some(background) = self.bar_settings.background() else {
             return Theme::TokyoNight;
         };
@@ -1528,5 +1549,89 @@ impl LalaMusicBar {
                 ..Theme::TokyoNight.palette()
             },
         )
+    }
+}
+pub mod time_picker_style {
+    use iced::{Color, Theme};
+    use iced_aw::time_picker::{Status, Style};
+
+    /// The primary theme of a [`TimePicker`](crate::widget::TimePicker).
+    #[must_use]
+    pub fn primary_transparent(theme: &Theme, status: Status) -> Style {
+        let palette = theme.extended_palette();
+        let foreground = theme.palette();
+
+        let base = Style {
+            background: palette.background.base.color.into(),
+            border_radius: 15.0,
+            border_width: 1.0,
+            border_color: foreground.text,
+            text_color: foreground.text,
+            clock_number_color: foreground.text,
+            clock_number_background: palette.background.base.color,
+            clock_dots_color: [0.87, 0.87, 0.87].into(),
+            clock_hand_color: [0.87, 0.87, 0.87].into(),
+            clock_hand_width: 3.0,
+        };
+
+        match status {
+            Status::Focused => Style {
+                border_color: Color::from_rgb(0.5, 0.5, 0.5),
+                ..base
+            },
+            Status::Hovered => Style {
+                clock_number_color: palette.primary.weak.text,
+                clock_number_background: palette.primary.weak.color,
+                ..base
+            },
+            Status::Selected => Style {
+                clock_number_color: palette.primary.strong.text,
+                clock_number_background: palette.primary.strong.color,
+                ..base
+            },
+            _ => base,
+        }
+    }
+}
+
+pub mod date_picker_style {
+    use iced::{Color, Theme};
+    use iced_aw::date_picker::{Status, Style};
+
+    /// The primary theme of a [`TimePicker`](crate::widget::TimePicker).
+    #[must_use]
+    pub fn primary_transparent(theme: &Theme, status: Status) -> Style {
+        let palette = theme.extended_palette();
+        let foreground = theme.palette();
+        let base = Style {
+            background: palette.background.base.color.into(),
+            border_radius: 15.0,
+            border_width: 1.0,
+            border_color: foreground.text,
+            text_color: foreground.text,
+            text_attenuated_color: Color {
+                a: foreground.text.a * 0.5,
+                ..foreground.text
+            },
+            day_background: palette.background.base.color.into(),
+        };
+
+        match status {
+            Status::Selected => Style {
+                day_background: palette.primary.strong.color.into(),
+                text_color: palette.primary.strong.text,
+                ..base
+            },
+            Status::Hovered => Style {
+                day_background: palette.primary.weak.color.into(),
+                text_color: palette.primary.weak.text,
+                ..base
+            },
+            Status::Focused => Style {
+                border_color: Color::from_rgb(0.5, 0.5, 0.5),
+                ..base
+            },
+            _ => base,
+        }
     }
 }
